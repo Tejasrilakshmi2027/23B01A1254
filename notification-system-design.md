@@ -96,3 +96,108 @@ The notification system should support the following actions:
 8. Support pagination.
 9. Support real-time notification updates.
 
+# Stage 2
+
+## Database Design for Notification System
+
+For this notification system, I would use a relational database like PostgreSQL or MySQL.
+
+I am choosing a relational database because the data is structured. We have students, notifications, and the relationship between students and notifications. A student can receive many notifications, and one notification can be sent to many students. This type of relationship can be handled clearly using tables and foreign keys.
+
+A relational database is also useful because we need filtering, sorting, pagination, and queries like unread notifications, placement notifications, and recently created notifications.
+
+---
+
+## Why I Chose SQL Database
+
+I would prefer PostgreSQL or MySQL for this system because:
+
+1. The data has a clear structure.
+2. Students and notifications have relationships.
+3. SQL makes it easy to filter notifications by type, read status, and date.
+4. Data consistency is important.
+5. Indexes can be added to improve performance when data grows.
+6. SQL queries are easier for reports and analytics.
+
+---
+
+## Database Tables
+
+I would create three main tables:
+
+1. students
+2. notifications
+3. student_notifications
+
+The reason for using `student_notifications` separately is that one notification can be sent to many students. Instead of storing the same message again and again for every student, we can store the notification once and map it to many students.
+
+---
+
+## 1. Students Table
+
+This table stores student details.
+
+```sql
+CREATE TABLE students (
+  id BIGINT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  email VARCHAR(150) UNIQUE NOT NULL,
+  department VARCHAR(100),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+---
+
+## 2. Notifications Table
+
+This table stores the actual notification message.
+
+```sql
+CREATE TABLE notifications (
+  id BIGINT PRIMARY KEY,
+  notification_type VARCHAR(20) NOT NULL,
+  title VARCHAR(150) NOT NULL,
+  message TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+The `notification_type` value can be:
+
+```txt
+Placement
+Event
+Result
+```
+
+---
+
+## 3. Student Notifications Table
+
+This table stores which student received which notification. It also stores whether the student has read the notification or not.
+
+```sql
+CREATE TABLE student_notifications (
+  id BIGINT PRIMARY KEY,
+  student_id BIGINT NOT NULL,
+  notification_id BIGINT NOT NULL,
+  is_read BOOLEAN DEFAULT FALSE,
+  read_at TIMESTAMP NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+  FOREIGN KEY (student_id) REFERENCES students(id),
+  FOREIGN KEY (notification_id) REFERENCES notifications(id)
+);
+```
+
+---
+
+## Why I Used This Structure
+
+If a placement notification has to be sent to 50,000 students, storing the same title and message 50,000 times is not a good design.
+
+So I store the notification message once in the `notifications` table. Then I store student-wise mapping in the `student_notifications` table.
+
+This reduces duplicate data and makes the system easier to maintain.
+
