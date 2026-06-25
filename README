@@ -1,0 +1,382 @@
+# Campus Notification Platform
+
+This project is a full stack campus notification platform built for the Affordmed full stack evaluation. The platform helps students view important notifications related to placements, events, and results.
+
+The project includes API design documentation, database design, query optimization explanation, notification fetching strategy, bulk notification handling design, priority inbox implementation, and a React frontend application.
+
+---
+
+## Project Structure
+
+```txt
+Campus-Evaluation-FS/
+│
+├── logging-middleware/
+│
+├── notification-app-be/
+│   ├── priority-inbox.js
+│   ├── server.js
+│   └── package.json
+│
+├── notification-app-fe/
+│   ├── src/
+│   │   ├── api/
+│   │   │   └── notificationApi.js
+│   │   ├── components/
+│   │   │   └── NotificationCard.jsx
+│   │   ├── pages/
+│   │   │   ├── AllNotifications.jsx
+│   │   │   └── PriorityNotifications.jsx
+│   │   ├── utils/
+│   │   │   └── notificationUtils.js
+│   │   ├── App.jsx
+│   │   ├── App.css
+│   │   └── main.jsx
+│   ├── package.json
+│   └── vite.config.js
+│
+├── notification-system-design.md
+└── README.md
+```
+
+---
+
+## Stages Completed
+
+## Stage 1 - REST API Design
+
+Designed REST API endpoints for the campus notification system.
+
+The APIs support:
+
+- Fetching all notifications
+- Fetching unread notifications
+- Fetching notification by ID
+- Marking one notification as read
+- Marking all notifications as read
+- Creating notifications
+- Filtering by notification type
+- Real-time notification mechanism using WebSocket
+
+The full design is written in:
+
+```txt
+notification-system-design.md
+```
+
+---
+
+## Stage 2 - Database Design
+
+Suggested a relational database such as PostgreSQL or MySQL.
+
+Tables designed:
+
+- students
+- notifications
+- student_notifications
+
+The design avoids duplicate notification messages and supports student-wise notification tracking.
+
+---
+
+## Stage 3 - Query Optimization
+
+Analyzed the slow query used for fetching unread notifications.
+
+Improvements suggested:
+
+- Avoid `SELECT *`
+- Use required columns only
+- Add `LIMIT`
+- Sort latest notifications first
+- Add composite indexes
+- Avoid indexing every column unnecessarily
+
+---
+
+## Stage 4 - Notification Fetching Strategy
+
+Explained why fetching notifications on every page load is not scalable.
+
+Suggested improvements:
+
+- Fetch unread count first
+- Fetch notifications only when needed
+- Use pagination
+- Use WebSocket for real-time updates
+- Cache unread count
+- Use polling only as fallback
+
+---
+
+## Stage 5 - Bulk Notification Handling
+
+Explained problems with sending notifications one by one to thousands of students.
+
+Improved design includes:
+
+- Batch database inserts
+- Background queue for email sending
+- Retry mechanism for failed emails
+- Failure tracking
+- WebSocket push for online students
+
+---
+
+## Stage 6 - Priority Inbox
+
+Implemented priority inbox logic using Node.js.
+
+File:
+
+```txt
+notification-app-be/priority-inbox.js
+```
+
+Priority order:
+
+```txt
+Placement > Result > Event
+```
+
+If two notifications have the same priority, the latest notification is shown first.
+
+### Run Stage 6
+
+Go to backend folder:
+
+```bash
+cd notification-app-be
+```
+
+Run:
+
+```bash
+node priority-inbox.js 10 <token>
+```
+
+Here:
+
+```txt
+10 = number of top priority notifications
+<token> = authorization token provided for the API
+```
+
+Example:
+
+```bash
+node priority-inbox.js 10 YOUR_TOKEN_HERE
+```
+
+Do not hardcode or push the token to GitHub.
+
+---
+
+## Stage 7 - React Frontend
+
+Implemented the frontend using React and Material UI.
+
+Features:
+
+- Display all notifications
+- Display priority notifications
+- Filter notifications by type
+- Support page and limit
+- Support top N priority notifications
+- Mark notifications as viewed
+- Store viewed notification IDs in localStorage
+- Show loading and error messages
+- Responsive UI
+
+---
+
+## CORS Handling
+
+The provided API was blocked by browser CORS when called directly from React.
+
+To solve this, a local Node.js backend proxy was added.
+
+Flow:
+
+```txt
+React Frontend -> Local Node.js Backend Proxy -> Provided Notification API
+```
+
+Frontend calls:
+
+```txt
+GET http://localhost:5000/api/notifications
+```
+
+Backend proxy calls:
+
+```txt
+GET http://4.224.186.213/evaluation-service/notifications
+```
+
+---
+
+## Backend Setup
+
+Go to backend folder:
+
+```bash
+cd notification-app-be
+```
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Start backend proxy:
+
+```bash
+npm start
+```
+
+Backend runs on:
+
+```txt
+http://localhost:5000
+```
+
+---
+
+## Frontend Setup
+
+Go to frontend folder:
+
+```bash
+cd notification-app-fe
+```
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Start frontend on port 3000:
+
+```bash
+npm run dev -- --host 0.0.0.0 --port 3000
+```
+
+Frontend runs on:
+
+```txt
+http://localhost:3000
+```
+
+---
+
+## How to Test
+
+1. Start backend proxy.
+
+```bash
+cd notification-app-be
+npm start
+```
+
+2. Start frontend in another terminal.
+
+```bash
+cd notification-app-fe
+npm run dev -- --host 0.0.0.0 --port 3000
+```
+
+3. Open browser.
+
+```txt
+http://localhost:3000
+```
+
+4. Paste the authorization token in the token field.
+
+5. Click `Fetch`.
+
+6. Test these features:
+
+- All Notifications
+- Priority Notifications
+- Filter by Placement, Result, Event
+- Mark as Viewed
+- Page and API limit
+- Top N priority notifications
+
+---
+
+## API Used
+
+Provided notification API:
+
+```txt
+GET http://4.224.186.213/evaluation-service/notifications
+```
+
+This API is protected and requires an authorization token.
+
+---
+
+## Priority Logic
+
+Priority is calculated using notification type and timestamp.
+
+Priority weight:
+
+```txt
+Placement = 3
+Result = 2
+Event = 1
+```
+
+Sorting logic:
+
+1. Higher priority notification type comes first.
+2. If priority is same, latest timestamp comes first.
+
+---
+
+## Viewed Notification Logic
+
+The API does not provide a separate endpoint to update read status from frontend.
+
+So viewed notifications are handled using browser localStorage.
+
+When the user clicks `Mark as Viewed`, the notification ID is saved in localStorage.
+
+After that, the notification is shown as `Viewed`.
+
+---
+
+## Important Notes
+
+- Do not push `node_modules` to GitHub.
+- Do not hardcode authorization token.
+- Do not commit token to GitHub.
+- Run frontend only on `localhost:3000`.
+- Use backend proxy to avoid CORS issues.
+- Use Material UI for frontend styling.
+
+---
+
+## Git Commands Used
+
+```bash
+git add .
+git commit -m "Stage completed"
+git push
+```
+
+Each stage should be committed separately.
+
+---
+
+## Author
+
+Teja Sri Lakshmi Illa  
+Roll Number: 23B01A1254
