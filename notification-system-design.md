@@ -1051,3 +1051,16 @@ Sending notifications one by one in a loop is not a good approach for a large ca
 A better approach is to save the notification first, insert student mappings in batches, and send emails using a background queue. Failed emails should be retried and tracked properly.
 
 This makes the bulk notification system faster, safer, and more scalable.
+
+# Stage 6
+
+## Priority Inbox Implementation
+
+In this stage, I implemented a simple priority inbox using Node.js.
+
+The requirement is to show the top N important unread notifications. The priority is decided using notification type and recency.
+
+The priority order is:
+
+```txt
+Placement > Result > Event

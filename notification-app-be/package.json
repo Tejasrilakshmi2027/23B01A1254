@@ -1,0 +1,10 @@
+{
+  "name": "notification-app-be",
+  "version": "1.0.0",
+  "description": "Backend code for campus notification priority inbox",
+  "main": "priority-inbox.js",
+  "scripts": {
+    "stage6": "node priority-inbox.js"
+  },
+  "type": "commonjs"
+}
