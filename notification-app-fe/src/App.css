@@ -1,0 +1,137 @@
+body {
+  margin: 0;
+  background: linear-gradient(135deg, #eef4ff, #f8fbff);
+  font-family: Arial, sans-serif;
+  color: #1f2937;
+}
+
+.main-container {
+  padding-top: 36px;
+  padding-bottom: 50px;
+}
+
+.top-panel {
+  padding: 28px;
+  margin-bottom: 30px;
+  border-radius: 16px !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08) !important;
+}
+
+.page-heading {
+  margin-bottom: 8px !important;
+  font-weight: 700 !important;
+  color: #111827;
+}
+
+.control-section {
+  margin-top: 24px;
+}
+
+.small-input {
+  min-width: 190px;
+}
+
+.tiny-input {
+  width: 120px;
+}
+
+.notification-card {
+  height: 100%;
+  border-left: 6px solid #1976d2;
+  border-radius: 14px !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  background-color: #ffffff;
+}
+
+.notification-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.12);
+}
+
+.viewed-card {
+  opacity: 0.7;
+  border-left: 6px solid #9ca3af;
+  background-color: #f9fafb;
+}
+
+.notification-message {
+  margin-top: 18px !important;
+  margin-bottom: 8px !important;
+  font-weight: 600 !important;
+  color: #111827;
+  line-height: 1.35 !important;
+}
+
+.notification-time {
+  font-size: 14px !important;
+  color: #6b7280 !important;
+}
+
+.view-button {
+  margin-top: 18px !important;
+  border-radius: 8px !important;
+  text-transform: none !important;
+  font-weight: 600 !important;
+}
+
+.center-box {
+  text-align: center;
+  margin-top: 50px;
+}
+
+.message-box {
+  margin-bottom: 24px;
+  border-radius: 10px !important;
+}
+
+.summary-row {
+  margin-bottom: 22px;
+}
+
+.summary-card {
+  padding: 18px;
+  border-radius: 14px;
+  background-color: #ffffff;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.06);
+}
+
+.summary-title {
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.summary-value {
+  font-size: 24px;
+  font-weight: 700;
+  color: #1976d2;
+}
+
+@media (max-width: 900px) {
+  .top-panel {
+    padding: 22px;
+  }
+
+  .small-input,
+  .tiny-input {
+    width: 100%;
+  }
+}
+
+@media (max-width: 600px) {
+  .main-container {
+    padding-top: 20px;
+  }
+
+  .top-panel {
+    padding: 18px;
+    border-radius: 12px !important;
+  }
+
+  .page-heading {
+    font-size: 24px !important;
+  }
+
+  .notification-card {
+    border-left-width: 5px;
+  }
+}

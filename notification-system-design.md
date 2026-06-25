@@ -1062,5 +1062,14 @@ The requirement is to show the top N important unread notifications. The priorit
 
 The priority order is:
 
-```txt
+
 Placement > Result > Event
+# Stage 7
+
+## React Frontend Implementation
+
+In this stage, I completed the frontend implementation for the campus notification platform using React and Material UI.
+
+The application runs on:
+
+http://localhost:3000

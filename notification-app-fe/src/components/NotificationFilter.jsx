@@ -6,12 +6,13 @@ export function NotificationFilter({ value, onChange }) {
   return (
     <ToggleButtonGroup
       value={value}
+      onChange={(_e, val) => onChange && onChange(val)}
       exclusive
       size="small"
       sx={{ flexWrap: "wrap", gap: 0.5 }}
     >
       {filters.map((type) => (
-        <ToggleButton value={type} sx={{ textTransform: "none", px: 2 }}>
+        <ToggleButton key={type} value={type} sx={{ textTransform: "none", px: 2 }}>
           {type}
         </ToggleButton>
       ))}
