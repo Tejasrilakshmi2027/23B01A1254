@@ -743,3 +743,311 @@ The given query is logically understandable, but it is not optimized for a large
 I improved the query by selecting only required columns, adding `LIMIT`, sorting latest notifications first, and suggesting a composite index on `student_id`, `is_read`, and `created_at`.
 
 Adding indexes on every column is not a good approach because indexes increase storage and slow down insert, update, and delete operations. Indexes should be added only where they are useful for frequent filtering, joining, and sorting.
+
+# Stage 5
+
+## Bulk Notification Handling
+
+In this stage, the problem is about sending the same notification to a large number of students.
+
+For example, the placement cell may want to send one placement update to 50,000 students. If we send the notification one by one inside a normal loop, the system can become slow and unreliable.
+
+---
+
+## Given Basic Logic
+
+A simple approach may look like this:
+
+```txt
+for each student:
+    send email
+    save notification in database
+    push notification to app
+```
+
+This looks simple, but it is not suitable for a large system.
+
+---
+
+## Problems With This Approach
+
+There are many problems in this design:
+
+1. It is very slow for a large number of students.
+2. If one email fails, the process may stop or become inconsistent.
+3. Database save and email sending are tightly connected.
+4. There is no retry mechanism for failed emails.
+5. There is no failure tracking.
+6. It may overload the email service.
+7. It may overload the database.
+8. It can cause timeout if the request takes too long.
+9. It is difficult to know which students received the notification and which did not.
+10. The user who triggered the notification has to wait for a long time.
+
+---
+
+## Example Problem
+
+If the system has to send a placement notification to 50,000 students, then doing everything one by one in a single request is risky.
+
+If email sending fails for 200 students, we should not send the notification again to all 50,000 students. We should retry only for those 200 failed students.
+
+---
+
+## Should Database Save and Email Sending Happen Together?
+
+No, database save and email sending should not be tightly connected.
+
+The notification should first be saved in the database because in-app notification is the main record.
+
+Email sending can happen separately in the background.
+
+Even if email fails, the student should still be able to see the notification inside the application.
+
+---
+
+## Better Design
+
+A better design is to use batch processing and background jobs.
+
+The flow can be:
+
+```txt
+1. Admin or placement officer creates a notification.
+2. Backend saves the notification in the notifications table.
+3. Backend creates student notification records in batches.
+4. Backend adds email sending tasks to a queue.
+5. Background worker sends emails from the queue.
+6. Failed emails are retried.
+7. WebSocket pushes the notification to online students.
+8. Offline students can see the notification when they open the app.
+```
+
+---
+
+## Improved Flow
+
+```txt
+Admin creates notification
+        |
+        v
+Save notification in database
+        |
+        v
+Insert student notification mappings in batches
+        |
+        v
+Add email jobs to queue
+        |
+        v
+Worker sends emails in background
+        |
+        v
+Retry failed emails if needed
+        |
+        v
+Push real-time notification using WebSocket
+```
+
+---
+
+## Revised Pseudocode
+
+```txt
+function send_bulk_notification(student_ids, message):
+
+    notification = save_notification(message)
+
+    batches = split student_ids into groups of 1000
+
+    for each batch in batches:
+        save_student_notification_records(batch, notification.id)
+        add_email_jobs_to_queue(batch, notification.id)
+
+    push_notification_to_online_students(notification)
+
+    return "Notification processing started"
+```
+
+---
+
+## Email Worker Pseudocode
+
+```txt
+function email_worker():
+
+    while queue has email jobs:
+
+        job = get_next_job()
+
+        try:
+            send_email(job.student_id, job.message)
+            mark_email_status_as_sent(job.id)
+
+        catch error:
+            increase_retry_count(job.id)
+
+            if retry_count < 3:
+                add_job_back_to_queue(job)
+            else:
+                mark_email_status_as_failed(job.id)
+```
+
+---
+
+## Handling Email Failure
+
+If email fails for some students, the system should store those failures.
+
+Example failed email record:
+
+```json
+{
+  "studentId": "stu_105",
+  "notificationId": "notif_201",
+  "status": "failed",
+  "retryCount": 2,
+  "reason": "Email service timeout"
+}
+```
+
+This helps the system retry only failed emails instead of sending again to everyone.
+
+---
+
+## Retry Strategy
+
+For email failures, I would use retry logic.
+
+Example:
+
+```txt
+First failure  -> retry after 1 minute
+Second failure -> retry after 5 minutes
+Third failure  -> retry after 15 minutes
+After 3 retries -> mark as failed
+```
+
+This avoids repeatedly hitting the email service immediately.
+
+---
+
+## Database Tables Needed for Bulk Notification
+
+Along with the existing tables, we can maintain one more table for email jobs.
+
+### email_jobs Table
+
+```sql
+CREATE TABLE email_jobs (
+  id BIGINT PRIMARY KEY,
+  student_id BIGINT NOT NULL,
+  notification_id BIGINT NOT NULL,
+  status VARCHAR(20) DEFAULT 'pending',
+  retry_count INT DEFAULT 0,
+  error_message TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+The status can be:
+
+```txt
+pending
+sent
+failed
+retrying
+```
+
+---
+
+## Batch Insert Example
+
+Instead of inserting student notification records one by one, insert them in batches.
+
+```txt
+Batch 1 -> 1000 students
+Batch 2 -> 1000 students
+Batch 3 -> 1000 students
+...
+```
+
+This improves performance and reduces database load.
+
+---
+
+## Why Queue Is Useful
+
+A queue is useful because email sending is slower than database saving.
+
+If we use a queue:
+
+1. API response becomes faster.
+2. Email sending happens in the background.
+3. Failed jobs can be retried.
+4. System does not crash because of one email failure.
+5. Email service is not overloaded suddenly.
+
+Examples of queue tools:
+
+```txt
+BullMQ
+RabbitMQ
+Kafka
+AWS SQS
+```
+
+For a simple Node.js project, BullMQ with Redis is a good option.
+
+---
+
+## Real-Time App Notification
+
+For app notification, WebSocket can be used.
+
+If the student is online, the notification can be pushed immediately.
+
+If the student is offline, the notification is already stored in the database. So when they open the application later, they can fetch it using the REST API.
+
+This makes the system reliable for both online and offline students.
+
+---
+
+## Final Improved Design
+
+The final design should be:
+
+```txt
+1. Save notification once in notifications table.
+2. Save student-wise mapping in student_notifications table using batch insert.
+3. Add email sending tasks to queue.
+4. Send emails using background worker.
+5. Retry failed emails.
+6. Push app notifications through WebSocket.
+7. Store failed email details for tracking.
+```
+
+---
+
+## Why This Design Is Better
+
+This design is better because:
+
+1. It is faster for large number of students.
+2. It avoids request timeout.
+3. It separates database work and email work.
+4. It supports retry for failed emails.
+5. It avoids duplicate notification messages.
+6. It is easier to track success and failure.
+7. It works well when the number of students increases.
+
+---
+
+## Final Summary
+
+Sending notifications one by one in a loop is not a good approach for a large campus system.
+
+A better approach is to save the notification first, insert student mappings in batches, and send emails using a background queue. Failed emails should be retried and tracked properly.
+
+This makes the bulk notification system faster, safer, and more scalable.
